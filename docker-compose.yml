@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: memora_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_password
+      POSTGRES_DB: memora_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: memora_backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres_password@postgres:5432/memora_db
+      - ENVIRONMENT=production
+      - SECRET_KEY=production_super_secret_jwt_key_change_me_32chars
+      - CHROMA_PERSIST_DIR=/app/vector_db
+      - UPLOAD_DIR=/app/backend/uploads
+    depends_on:
+      - postgres
+    volumes:
+      - ./vector_db:/app/vector_db
+      - ./backend/uploads:/app/backend/uploads
+
+volumes:
+  postgres_data:
